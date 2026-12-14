@@ -337,30 +337,34 @@ export interface ObjectAtlas {
   frames: Record<string, AtlasFrame>;
 }
 
-/** Shelf-pack every object into one canvas. */
-export function generateObjectAtlas(): ObjectAtlas {
-  const entries = Object.entries(OBJECT_ART).sort((a, b) => b[1].h - a[1].h);
-  const width = 256;
+/** Shelf-pack drawings into one atlas canvas with named frames. */
+export function packAtlas(art: Record<string, { w: number; h: number; draw: (ctx: Ctx) => void }>, width = 256): ObjectAtlas {
+  const entries = Object.entries(art).sort((a, b) => b[1].h - a[1].h || a[0].localeCompare(b[0]));
   const frames: Record<string, AtlasFrame> = {};
   let x = 0;
   let y = 0;
   let rowH = 0;
-  for (const [name, art] of entries) {
-    if (x + art.w > width) {
+  for (const [name, a] of entries) {
+    if (x + a.w > width) {
       x = 0;
       y += rowH + 1;
       rowH = 0;
     }
-    frames[name] = { x, y, w: art.w, h: art.h };
-    x += art.w + 1;
-    rowH = Math.max(rowH, art.h);
+    frames[name] = { x, y, w: a.w, h: a.h };
+    x += a.w + 1;
+    rowH = Math.max(rowH, a.h);
   }
   const { canvas, ctx } = makeCanvas(width, y + rowH);
-  for (const [name, art] of entries) {
+  for (const [name, a] of entries) {
     const f = frames[name];
-    const { canvas: c, ctx: cctx } = makeCanvas(art.w, art.h);
-    art.draw(cctx);
+    const { canvas: c, ctx: cctx } = makeCanvas(a.w, a.h);
+    a.draw(cctx);
     ctx.drawImage(c, f.x, f.y);
   }
   return { canvas, frames };
+}
+
+/** Shelf-pack every object into one canvas. */
+export function generateObjectAtlas(): ObjectAtlas {
+  return packAtlas(OBJECT_ART);
 }

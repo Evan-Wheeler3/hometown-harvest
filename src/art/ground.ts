@@ -46,7 +46,8 @@ export const TERRAIN_MATERIAL: Record<TerrainId, Material | null> = {
   [Terrain.BRIDGE]: 'plank',
   [Terrain.RAIL]: 'rail',
   [Terrain.BUILDING]: null,
-  [Terrain.FARM]: 'soil',
+  // Untilled farmland is grass; tilled plots are drawn on top from the farm state.
+  [Terrain.FARM]: null,
   [Terrain.SAND]: 'sand',
 };
 

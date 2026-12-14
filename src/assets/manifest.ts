@@ -5,6 +5,7 @@
  *  - groundTextures: 16x16 tiles, one row per material (src/art/ground.ts MATERIALS), 4 variants
  *  - groundAutotiles: 8x8 quarter tiles, see the layout note in src/art/ground.ts
  *  - objects: an atlas; file entries need a JSON atlas (Phaser format) with the same frame names
+ *  - farm: atlas of soil, crop stages (crop_<id>_<0..4>), item icons (icon_<id>), HUD icons
  *  - player: 16x32 frames, rows down/up/left/right, 4 frames each
  * Buildings are composed per building by src/art/buildings.ts.
  */
@@ -21,6 +22,7 @@ export const TEXTURES = {
   groundAutotiles: { kind: 'generated', generator: 'groundAutotiles' },
   water: { kind: 'generated', generator: 'water' },
   objects: { kind: 'generated', generator: 'objects' },
+  farm: { kind: 'generated', generator: 'farm' },
   player: { kind: 'generated', generator: 'player', frameWidth: PLAYER_FRAME_W, frameHeight: PLAYER_FRAME_H },
 } satisfies Record<string, TextureEntry>;
 

@@ -1,5 +1,6 @@
 /** Dev-only page (npm run dev, then /art.html): every generated sprite, scaled up. */
 import { drawBuildingArt } from '../art/buildings.ts';
+import { generateFarmAtlas } from '../art/farming.ts';
 import { generateGroundAutotiles, generateGroundTextures, generateWater } from '../art/ground.ts';
 import { generateObjectAtlas } from '../art/objects.ts';
 import { generatePlayer } from '../art/player.ts';
@@ -26,6 +27,7 @@ const tex = generateGroundTextures();
 show('Ground textures', [tex, generateWater()]);
 show('Autotiles', [generateGroundAutotiles(tex)]);
 show('Objects', [generateObjectAtlas().canvas]);
+show('Farming: soil, crops, icons', [generateFarmAtlas().canvas]);
 show('Player', [generatePlayer()]);
 const roles = Object.values(BUILDING_ROLES) as BuildingRoleDef[];
 show(
