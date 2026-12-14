@@ -14,6 +14,7 @@ export class Intents {
   touchRun = false;
   private actionQueued = false;
   private menuQueued = false;
+  private inventoryQueued = false;
 
   /** Combined movement, normalized so diagonals are not faster. */
   get move(): Vec {
@@ -35,6 +36,16 @@ export class Intents {
 
   pressMenu(): void {
     this.menuQueued = true;
+  }
+
+  pressInventory(): void {
+    this.inventoryQueued = true;
+  }
+
+  consumeInventory(): boolean {
+    const v = this.inventoryQueued;
+    this.inventoryQueued = false;
+    return v;
   }
 
   /** True once per press. */

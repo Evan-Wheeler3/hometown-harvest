@@ -66,15 +66,18 @@ await run(
 );
 
 await run('phone', { ...devices['iPhone 13'] }, {
-  start: (p) => p.touchscreen.tap(195, 420),
+  start: async (p) => {
+    const c = await p.evaluate(() => window.__game.scene.getScene('title').slotCenters[1]);
+    await p.touchscreen.tap(c.x, c.y);
+  },
   move: async (p) => {
-    // Hold the D-pad's up arrow with a real touch via CDP.
+    // Hold the D-pad's down arrow (toward the field) with a real touch via CDP.
     const cdp = await p.context().newCDPSession(p);
     const pad = await p.evaluate(() => {
       const ui = window.__game.scene.getScene('ui');
       return { x: ui.dpad.x, y: ui.dpad.y, r: ui.dpad.r };
     });
-    const pt = { x: pad.x, y: pad.y - pad.r * 0.7 };
+    const pt = { x: pad.x, y: pad.y + pad.r * 0.7 };
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt] });
     await p.waitForTimeout(1200);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });

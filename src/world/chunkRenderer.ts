@@ -124,6 +124,7 @@ export class ChunkRenderer {
     const T = CONFIG.tile;
     const key = `${cx},${cy}`;
     const texKey = `chunk:${key}`;
+    if (this.scene.textures.exists(texKey)) this.scene.textures.remove(texKey);
     const tex = this.scene.textures.createCanvas(texKey, this.size * T, this.size * T)!;
     const ctx = tex.getContext();
     ctx.imageSmoothingEnabled = false;
@@ -217,15 +218,21 @@ export class ChunkRenderer {
   }
 
   private destroyChunk(c: Chunk) {
-    const texKey = c.image.texture.key;
+    const texKey = `chunk:${c.key}`;
     c.image.destroy();
     for (const t of c.labels) t.destroy();
     this.scene.textures.remove(texKey);
     for (const id of this.objectsByChunk.get(c.key) ?? []) this.release(id);
   }
 
+  /** Free every chunk texture and object (call when the scene shuts down). */
   destroy(): void {
     for (const c of this.chunks.values()) this.destroyChunk(c);
     this.chunks.clear();
+    for (const l of this.live.values()) {
+      l.go.destroy();
+      if (l.texKey && this.scene.textures.exists(l.texKey)) this.scene.textures.remove(l.texKey);
+    }
+    this.live.clear();
   }
 }

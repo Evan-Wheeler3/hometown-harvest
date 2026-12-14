@@ -62,7 +62,8 @@ export function placeProps(map: GameMap): Placement[] {
         if (!free(x, y) || t(x, y) === Terrain.WATER || isStreetLike(t(x, y))) continue;
         if (y === by + h && (x === gate || x === gate - 1)) continue;
         const corner = x === bx - 1 || x === bx + w;
-        put(corner || x === gate + 1 || x === gate - 2 ? 'fence_post' : 'fence_h', x, y, true);
+        const gapEnd = !!protectedTiles[y * W + x - 1] || !!protectedTiles[y * W + x + 1];
+        put(corner || gapEnd || x === gate + 1 || x === gate - 2 ? 'fence_post' : 'fence_h', x, y, true);
       }
     }
     for (let y = by; y < by + h; y++) {
