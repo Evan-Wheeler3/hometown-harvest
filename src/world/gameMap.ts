@@ -9,6 +9,8 @@ export class GameMap {
   readonly height: number;
   readonly terrain: Uint8Array;
   readonly buildingLayer: Uint16Array;
+  /** Tiles blocked by props (lamps, fences...), on top of terrain. */
+  readonly blockers: Uint8Array;
   /** Door tile index -> building. */
   private readonly doors = new Map<number, MapBuilding>();
 
@@ -20,6 +22,7 @@ export class GameMap {
     this.height = data.height;
     this.terrain = rleDecodeInto(data.terrain, new Uint8Array(data.width * data.height));
     this.buildingLayer = rleDecodeInto(data.buildingLayer, new Uint16Array(data.width * data.height));
+    this.blockers = new Uint8Array(data.width * data.height);
     for (const b of data.buildings) if (b.door) this.doors.set(b.door.y * this.width + b.door.x, b);
   }
 
@@ -33,7 +36,8 @@ export class GameMap {
   }
 
   isBlocked(x: number, y: number): boolean {
-    return !isWalkable(this.terrainAt(x, y));
+    if (!isWalkable(this.terrainAt(x, y))) return true;
+    return this.blockers[y * this.width + x] === 1;
   }
 
   buildingAt(x: number, y: number): MapBuilding | undefined {

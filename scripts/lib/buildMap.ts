@@ -16,6 +16,7 @@ import type { OsmData, Tags } from './osm.ts';
 import { makeProjection, type Projection } from './project.ts';
 import { fillPolygon, strokePolyline, type Grid } from './rasterize.ts';
 import type { RegionConfig } from './regions.ts';
+import { rectifyBuilding } from './rectify.ts';
 import { assembleRings, closeOpenChains } from './rings.ts';
 import { bounds, pointAlong, polygonArea, polylineLength, simplify, type Pt } from './simplify.ts';
 
@@ -143,6 +144,9 @@ export function buildMap(osm: OsmData, region: RegionConfig, opts: BuildOptions 
     terrain[i] = t;
   };
 
+  /** Tiles within a few tiles of a main (primary/secondary/tertiary) road: shops line these. */
+  const mainStreet = new Uint8Array(W * H);
+  const MAIN_ROADS = new Set(['primary', 'secondary', 'tertiary', 'primary_link', 'secondary_link', 'tertiary_link']);
   const SIDEWALK_OVER = new Set<number>([Terrain.GRASS, Terrain.MEADOW, Terrain.PARK, Terrain.FOREST, Terrain.SAND, Terrain.PATH]);
   const lineWays: Array<{ tags: Tags; pts: Pt[] }> = [];
   for (const way of osm.ways.values()) {
@@ -153,6 +157,7 @@ export function buildMap(osm: OsmData, region: RegionConfig, opts: BuildOptions 
     const pts = simplify(wayPts(way.nodes), 0.2);
     if (pts.length < 2) continue;
     lineWays.push({ tags, pts });
+    if (tags.highway && MAIN_ROADS.has(tags.highway)) strokePolyline(grid, pts, cls.width + 6, (x, y) => (mainStreet[idx(x, y)] = 1));
     const bridge = isBridge(tags);
     if (cls.sidewalks && !bridge) {
       ops.push({
@@ -205,28 +210,25 @@ export function buildMap(osm: OsmData, region: RegionConfig, opts: BuildOptions 
     });
     protos.push(proto);
   }
-  // Grow small buildings to a minimum enterable size where there is room.
+  // Square each footprint into a clean rectangle (min 3x3 where there is room).
+  const rgrid = { width: W, height: H, owner: bLayer, blocked: (i: number) => NO_BUILD.has(terrain[i]) };
   for (let p = 0; p < protos.length; p++) {
     const proto = protos[p];
     const n = p + 1;
-    const c = bounds(proto.f.rings[0]);
-    const cx = (c.minX + c.maxX) / 2;
-    const cy = (c.minY + c.maxY) / 2;
-    const tb = tileBounds(proto.tiles, W);
-    const w = Math.max(MIN_BUILDING_TILES, tb ? tb.w : 0);
-    const h = Math.max(MIN_BUILDING_TILES, tb ? tb.h : 0);
-    if (tb && tb.w >= MIN_BUILDING_TILES && tb.h >= MIN_BUILDING_TILES) continue;
-    const x0 = Math.round(cx - w / 2);
-    const y0 = Math.round(cy - h / 2);
-    for (let y = y0; y < y0 + h; y++) {
-      for (let x = x0; x < x0 + w; x++) {
-        if (!inMap(x, y)) continue;
-        const i = idx(x, y);
-        if (bLayer[i] || NO_BUILD.has(terrain[i])) continue;
-        bLayer[i] = n;
-        proto.tiles.push(i);
+    if (!proto.tiles.length) {
+      // Footprint smaller than a tile: seed it at its center.
+      const c = bounds(proto.f.rings[0]);
+      const x = Math.floor((c.minX + c.maxX) / 2);
+      const y = Math.floor((c.minY + c.maxY) / 2);
+      if (inMap(x, y) && !bLayer[idx(x, y)] && !NO_BUILD.has(terrain[idx(x, y)])) {
+        bLayer[idx(x, y)] = n;
+        proto.tiles.push(idx(x, y));
       }
     }
+    const rect = rectifyBuilding(rgrid, n, proto.tiles, MIN_BUILDING_TILES);
+    for (const i of proto.tiles) bLayer[i] = 0;
+    for (const i of rect) bLayer[i] = n;
+    proto.tiles = rect;
   }
 
   // POI nodes and function areas give buildings their purpose.
@@ -290,27 +292,37 @@ export function buildMap(osm: OsmData, region: RegionConfig, opts: BuildOptions 
 
   // ------------------------------------------------------------------- trees
   const TREE_ON = new Set<number>([Terrain.GRASS, Terrain.PARK, Terrain.MEADOW, Terrain.FOREST]);
-  const nearStreetOrBuilding = (x: number, y: number) => {
-    for (let dy = -1; dy <= 1; dy++)
+  // Trees are big sprites: the trunk tile blocks, the canopy covers ~2x3 tiles
+  // above it. Keep trunks off streets, apart from each other, and out of the
+  // two rows in front of buildings so canopies never hide a facade.
+  const treeOk = (x: number, y: number) => {
+    for (let dy = -2; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
         if (!inMap(x + dx, y + dy)) continue;
         const t = terrain[idx(x + dx, y + dy)];
-        if (isStreetLike(t) || t === Terrain.BUILDING || t === Terrain.RAIL) return true;
+        if (dy <= 1 && (isStreetLike(t) || t === Terrain.RAIL || t === Terrain.WATER || t === Terrain.FARM)) return false;
+        if (t === Terrain.TREE) return false;
+        if (bLayer[idx(x + dx, y + dy)]) return false;
       }
-    return false;
+    for (let dy = 1; dy <= 3; dy++) {
+      // Building facades just south of the canopy would be hidden.
+      if (inMap(x, y + dy) && bLayer[idx(x, y + dy)]) return false;
+    }
+    return true;
   };
   for (const node of [...osm.nodes.values()].sort((a, b) => a.id - b.id)) {
     if (node.tags?.natural !== 'tree') continue;
     const [fx, fy] = proj.toTile(node.lat, node.lon);
     const x = Math.floor(fx);
     const y = Math.floor(fy);
-    if (inMap(x, y) && TREE_ON.has(terrain[idx(x, y)]) && !nearStreetOrBuilding(x, y)) terrain[idx(x, y)] = Terrain.TREE;
+    if (inMap(x, y) && TREE_ON.has(terrain[idx(x, y)]) && !bLayer[idx(x, y)] && treeOk(x, y)) terrain[idx(x, y)] = Terrain.TREE;
   }
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const t = terrain[idx(x, y)];
-      const chance = t === Terrain.FOREST ? 0.4 : t === Terrain.PARK ? 0.035 : t === Terrain.GRASS ? 0.01 : t === Terrain.MEADOW ? 0.004 : 0;
-      if (chance && tileHash(x, y, 7) < chance && !nearStreetOrBuilding(x, y)) terrain[idx(x, y)] = Terrain.TREE;
+      if (bLayer[idx(x, y)]) continue;
+      const chance = t === Terrain.FOREST ? 0.22 : t === Terrain.PARK ? 0.025 : t === Terrain.GRASS ? 0.009 : t === Terrain.MEADOW ? 0.003 : 0;
+      if (chance && tileHash(x, y, 7) < chance && treeOk(x, y)) terrain[idx(x, y)] = Terrain.TREE;
     }
   }
 
@@ -346,7 +358,15 @@ export function buildMap(osm: OsmData, region: RegionConfig, opts: BuildOptions 
   // ------------------------------------------------------------- buildings out
   const buildings: MapBuilding[] = kept.map(({ p }, i) => {
     const areaM2 = p.f.area * m2;
-    const role = resolveBuildingRole(p.tags, areaM2);
+    const tbr = tileBounds(p.tiles, W)!;
+    let nearMainStreet = false;
+    for (let y = tbr.y - 1; y <= tbr.y + tbr.h && !nearMainStreet; y++)
+      for (let x = tbr.x - 1; x <= tbr.x + tbr.w; x++)
+        if (inMap(x, y) && mainStreet[idx(x, y)]) {
+          nearMainStreet = true;
+          break;
+        }
+    const role = resolveBuildingRole(p.tags, areaM2, { nearMainStreet });
     const def = getBuildingRole(role);
     const tags: Record<string, string> = {};
     for (const k of FUNCTION_TAG_KEYS) if (p.tags[k]) tags[k] = p.tags[k];
@@ -478,7 +498,7 @@ export function placeDoor(
   const cx = tb.x + (tb.w - 1) / 2;
   const cy = tb.y + (tb.h - 1) / 2;
   const sides = [
-    { side: 's' as const, dx: 0, dy: 1, bonus: 3 },
+    { side: 's' as const, dx: 0, dy: 1, bonus: 12 },
     { side: 'e' as const, dx: 1, dy: 0, bonus: 1 },
     { side: 'w' as const, dx: -1, dy: 0, bonus: 1 },
     { side: 'n' as const, dx: 0, dy: -1, bonus: 0 },

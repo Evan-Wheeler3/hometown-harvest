@@ -89,7 +89,8 @@ const ROAD_WIDTHS: Record<string, number> = {
   service: 1,
 };
 
-const SIDEWALK_ROADS = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street']);
+/** Sidewalks only along main streets: neighborhoods stay green. */
+const SIDEWALK_ROADS = new Set(['primary', 'secondary', 'tertiary']);
 
 const PATHS = new Set(['footway', 'path', 'cycleway', 'pedestrian', 'steps', 'track', 'bridleway']);
 

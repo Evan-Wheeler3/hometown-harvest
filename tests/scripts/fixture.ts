@@ -33,7 +33,7 @@ function way(ids: number[], tags: Record<string, string>): number {
 }
 
 // Main Street runs east-west through the middle.
-way([node(35.0009, -86.0001), node(35.0009, -85.9977)], { highway: 'residential', name: 'Main Street' });
+way([node(35.0009, -86.0001), node(35.0009, -85.9977)], { highway: 'tertiary', name: 'Main Street' });
 // A river along the south edge, with a bridge road crossing it.
 way([node(35.0002, -86.0001), node(35.0002, -85.9977)], { waterway: 'river', name: 'Test River' });
 way([node(35.0009, -85.9985), node(34.9999, -85.9985)], { highway: 'residential', name: 'Bridge Street', bridge: 'yes' });

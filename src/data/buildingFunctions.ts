@@ -35,6 +35,15 @@ export type BuildingService =
 /** Roof color keys; see src/art/palette.ts ROOF_COLORS. */
 export type RoofColor = 'red' | 'blue' | 'green' | 'brown' | 'slate' | 'plum' | 'teal' | 'tan';
 
+/** Building art archetypes drawn by src/art/buildings.ts. */
+export type BuildingStyle = 'house' | 'shop' | 'civic' | 'school' | 'chapel' | 'barn' | 'shed';
+
+/** Awning stripe colors; see src/art/palette.ts AWNINGS. */
+export type AwningColor = 'pink' | 'red' | 'green' | 'burgundy' | 'teal' | 'purple' | 'blue' | 'gold' | 'navy';
+
+/** Shop-sign icons; see src/art/buildings.ts SIGN_ICONS. */
+export type SignIcon = 'bread' | 'hammer' | 'basket' | 'book' | 'apple' | 'bell' | 'fork' | 'flower' | 'bag' | 'star' | 'cross' | 'letter' | 'paper' | 'crate';
+
 export interface BuildingRoleDef {
   id: string;
   label: string;
@@ -48,6 +57,10 @@ export interface BuildingRoleDef {
   showRealName: boolean;
   /** The building can be entered (interiors arrive in Milestone 3). */
   enterable: boolean;
+  /** How the building is drawn. */
+  style: BuildingStyle;
+  awning?: AwningColor;
+  sign?: SignIcon;
 }
 
 export const BUILDING_ROLES = {
@@ -58,6 +71,7 @@ export const BUILDING_ROLES = {
     roof: 'tan',
     showRealName: false,
     enterable: true,
+    style: 'shop', awning: 'pink', sign: 'bread',
   },
   hardware: {
     id: 'hardware',
@@ -66,6 +80,7 @@ export const BUILDING_ROLES = {
     roof: 'slate',
     showRealName: false,
     enterable: true,
+    style: 'shop', awning: 'red', sign: 'hammer',
   },
   general_store: {
     id: 'general_store',
@@ -74,6 +89,7 @@ export const BUILDING_ROLES = {
     roof: 'green',
     showRealName: false,
     enterable: true,
+    style: 'shop', awning: 'green', sign: 'basket',
   },
   library: {
     id: 'library',
@@ -82,6 +98,7 @@ export const BUILDING_ROLES = {
     roof: 'brown',
     showRealName: true,
     enterable: true,
+    style: 'civic', sign: 'book',
   },
   school: {
     id: 'school',
@@ -90,6 +107,7 @@ export const BUILDING_ROLES = {
     roof: 'red',
     showRealName: true,
     enterable: true,
+    style: 'school', sign: 'apple',
   },
   town_hall: {
     id: 'town_hall',
@@ -98,6 +116,7 @@ export const BUILDING_ROLES = {
     roof: 'slate',
     showRealName: true,
     enterable: true,
+    style: 'civic', sign: 'bell',
   },
   chapel: {
     id: 'chapel',
@@ -106,6 +125,7 @@ export const BUILDING_ROLES = {
     roof: 'plum',
     showRealName: true,
     enterable: true,
+    style: 'chapel',
   },
   restaurant: {
     id: 'restaurant',
@@ -114,6 +134,7 @@ export const BUILDING_ROLES = {
     roof: 'red',
     showRealName: false,
     enterable: true,
+    style: 'shop', awning: 'burgundy', sign: 'fork',
   },
   florist: {
     id: 'florist',
@@ -122,6 +143,7 @@ export const BUILDING_ROLES = {
     roof: 'teal',
     showRealName: false,
     enterable: true,
+    style: 'shop', awning: 'teal', sign: 'flower',
   },
   boutique: {
     id: 'boutique',
@@ -130,6 +152,7 @@ export const BUILDING_ROLES = {
     roof: 'teal',
     showRealName: false,
     enterable: true,
+    style: 'shop', awning: 'purple', sign: 'bag',
   },
   museum: {
     id: 'museum',
@@ -138,6 +161,7 @@ export const BUILDING_ROLES = {
     roof: 'brown',
     showRealName: true,
     enterable: true,
+    style: 'civic', sign: 'star',
   },
   clinic: {
     id: 'clinic',
@@ -146,6 +170,7 @@ export const BUILDING_ROLES = {
     roof: 'blue',
     showRealName: false,
     enterable: true,
+    style: 'shop', awning: 'blue', sign: 'cross',
   },
   civic: {
     id: 'civic',
@@ -154,6 +179,7 @@ export const BUILDING_ROLES = {
     roof: 'blue',
     showRealName: true,
     enterable: true,
+    style: 'civic', sign: 'letter',
   },
   office: {
     id: 'office',
@@ -162,6 +188,7 @@ export const BUILDING_ROLES = {
     roof: 'slate',
     showRealName: false,
     enterable: true,
+    style: 'shop', awning: 'navy', sign: 'paper',
   },
   storefront: {
     id: 'storefront',
@@ -170,6 +197,7 @@ export const BUILDING_ROLES = {
     roof: 'tan',
     showRealName: false,
     enterable: true,
+    style: 'shop', awning: 'gold', sign: 'crate',
   },
   home: {
     id: 'home',
@@ -178,6 +206,7 @@ export const BUILDING_ROLES = {
     roof: 'red',
     showRealName: false,
     enterable: true,
+    style: 'house',
   },
   barn: {
     id: 'barn',
@@ -186,6 +215,7 @@ export const BUILDING_ROLES = {
     roof: 'red',
     showRealName: false,
     enterable: true,
+    style: 'barn',
   },
   shed: {
     id: 'shed',
@@ -194,6 +224,7 @@ export const BUILDING_ROLES = {
     roof: 'brown',
     showRealName: false,
     enterable: false,
+    style: 'shed',
   },
 } satisfies Record<string, BuildingRoleDef>;
 
@@ -240,8 +271,8 @@ export const BUILDING_RULES: BuildingRule[] = [
   { match: { building: ['garage', 'garages', 'shed', 'carport', 'roof', 'hut', 'service', 'storage_tank'] }, role: 'shed' },
 ];
 
-/** Buildings with no telling tags: small ones are homes, big ones storefronts. */
-export const FALLBACK_HOME_MAX_AREA_M2 = 260;
+/** Untagged buildings off the main streets up to this size are homes. */
+export const FALLBACK_HOME_MAX_AREA_M2 = 450;
 
 function ruleMatches(rule: BuildingRule, tags: Record<string, string>): boolean {
   for (const [key, allowed] of Object.entries(rule.match)) {
@@ -253,10 +284,17 @@ function ruleMatches(rule: BuildingRule, tags: Record<string, string>): boolean 
   return true;
 }
 
-export function resolveBuildingRole(tags: Record<string, string>, areaM2: number): BuildingRoleId {
+export interface RoleContext {
+  /** The building fronts a main street (has sidewalk nearby). */
+  nearMainStreet?: boolean;
+}
+
+export function resolveBuildingRole(tags: Record<string, string>, areaM2: number, ctx: RoleContext = {}): BuildingRoleId {
   for (const rule of BUILDING_RULES) {
     if (ruleMatches(rule, tags)) return rule.role;
   }
+  // Untagged buildings: main-street ones are shops, small ones elsewhere homes.
+  if (ctx.nearMainStreet) return 'storefront';
   return areaM2 <= FALLBACK_HOME_MAX_AREA_M2 ? 'home' : 'storefront';
 }
 
