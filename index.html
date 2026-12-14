@@ -6,9 +6,10 @@
     <meta name="theme-color" content="#2b3a2a" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Hometown Harvest</title>
+    <meta name="claude:search" content="A cozy top-down pixel-art farming game set on a map of a real small town. Walk the streets, till a farm plot, plant and water crops, sleep to grow them, and sell the harvest at the general store. Plays with keyboard or an on-screen touch D-pad; a farming sim and life RPG in the style of classic 16-bit games." />
     <style>
       html, body { margin: 0; padding: 0; height: 100%; background: #1d2419; overflow: hidden; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
-      #game { position: fixed; inset: 0; }
+      #game { position: fixed; inset: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
       canvas { image-rendering: pixelated; display: block; }
     </style>
   </head>
