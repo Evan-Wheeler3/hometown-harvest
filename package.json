@@ -1,0 +1,28 @@
+{
+  "name": "hometown-harvest",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "map:fetch": "tsx scripts/fetch-osm.ts",
+    "map:build": "tsx scripts/build-map.ts",
+    "map": "tsx scripts/fetch-osm.ts && tsx scripts/build-map.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "fast-xml-parser": "^5.12.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "phaser": "^3.90.0"
+  }
+}
