@@ -1,128 +1,116 @@
 /**
- * Draw map tiles onto a 2D canvas from the tileset, with edge details
- * (curbs, shorelines, building outlines). Used by the chunk renderer.
+ * Draw map tiles onto a chunk canvas: a grass base everywhere, then each
+ * tile's material autotiled from quarter tiles so edges are rounded.
+ * Water is punched out of the canvas so the animated water layer beneath
+ * shows through, with foam and a muddy bank drawn on top.
  */
-import { getBuildingRole } from '../data/buildingFunctions.ts';
-import { P, type RoofKey } from '../art/palette.ts';
-import { doorFrame, groundFrame, roofFrame, TILE, TILESET_COLS, treeFrame, TREE_VARIANTS, wallFrame } from '../art/tilesetLayout.ts';
+import { hash2 } from '../art/draw.ts';
+import { GROUND_VARIANTS, MATERIALS, SHAPES, TERRAIN_MATERIAL, type Material, type Shape } from '../art/ground.ts';
+import { P } from '../art/palette.ts';
 import type { GameMap } from './gameMap.ts';
-import { Terrain } from './terrain.ts';
+import { Terrain, type TerrainId } from './terrain.ts';
 
-export function hash2(x: number, y: number, seed = 0): number {
-  let h = (x * 374761393 + y * 668265263 + seed * 1442695041) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  h ^= h >>> 16;
-  return (h >>> 0) / 4294967296;
-}
-
-function variant(x: number, y: number): number {
-  const r = hash2(x, y, 3);
-  return r < 0.62 ? 0 : r < 0.82 ? 1 : r < 0.95 ? 2 : 3;
-}
+const T = 16;
+const STREET = new Set<number>([Terrain.ROAD, Terrain.SIDEWALK, Terrain.PAVEMENT, Terrain.BRIDGE, Terrain.PATH]);
+const QUARTERS: Array<[number, number]> = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
 
 export class TileDrawer {
+  private readonly matRow = new Map<Material, number>(MATERIALS.map((m, i) => [m, i]));
+
   constructor(
     private readonly map: GameMap,
-    private readonly tileset: CanvasImageSource,
+    private readonly textures: CanvasImageSource,
+    private readonly autotiles: CanvasImageSource,
   ) {}
 
-  private blit(ctx: CanvasRenderingContext2D, frame: number, dx: number, dy: number) {
-    const sx = (frame % TILESET_COLS) * TILE;
-    const sy = Math.floor(frame / TILESET_COLS) * TILE;
-    ctx.drawImage(this.tileset, sx, sy, TILE, TILE, dx, dy, TILE, TILE);
+  /** Trees stand on forest floor inside woods, grass elsewhere. */
+  private effective(x: number, y: number): number {
+    const t = this.map.terrainAt(x, y);
+    if (t !== Terrain.TREE) return t;
+    let forest = 0;
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (this.map.terrainAt(x + dx, y + dy) === Terrain.FOREST) forest++;
+    return forest >= 2 ? Terrain.FOREST : Terrain.GRASS;
   }
 
-  /** Ground under a tree: match the neighborhood. */
-  private treeGround(x: number, y: number): number {
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-      const t = this.map.terrainAt(x + dx, y + dy);
-      if (t === Terrain.FOREST || t === Terrain.PARK || t === Terrain.MEADOW) return t;
+  private same(t: number, x: number, y: number): boolean {
+    if (!this.map.inBounds(x, y)) return true;
+    const n = this.effective(x, y);
+    if (t === Terrain.WATER) return n === Terrain.WATER || n === Terrain.BRIDGE;
+    if (STREET.has(t)) return STREET.has(n) || n === Terrain.BUILDING;
+    return n === t;
+  }
+
+  private shape(t: number, x: number, y: number, sx: number, sy: number): Shape {
+    const nx = this.same(t, x + sx, y);
+    const ny = this.same(t, x, y + sy);
+    if (!nx && !ny) return 'outer';
+    if (!nx) return 'edgeX';
+    if (!ny) return 'edgeY';
+    return this.same(t, x + sx, y + sy) ? 'full' : 'inner';
+  }
+
+  private full(ctx: CanvasRenderingContext2D, mat: Material, v: number, dx: number, dy: number) {
+    ctx.drawImage(this.textures, v * T, this.matRow.get(mat)! * T, T, T, dx, dy, T, T);
+  }
+
+  private quarters(ctx: CanvasRenderingContext2D, mat: Material, t: number, x: number, y: number, v: number, dx: number, dy: number) {
+    const shapes = QUARTERS.map(([sx, sy]) => this.shape(t, x, y, sx, sy));
+    if (shapes.every((s) => s === 'full')) {
+      this.full(ctx, mat, v, dx, dy);
+      return;
     }
-    return Terrain.GRASS;
+    const row = (this.matRow.get(mat)! * GROUND_VARIANTS + v) * 8;
+    shapes.forEach((s, q) => {
+      const col = (SHAPES.indexOf(s) * 4 + q) * 8;
+      ctx.drawImage(this.autotiles, col, row, 8, 8, dx + (q % 2) * 8, dy + (q >> 1) * 8, 8, 8);
+    });
   }
 
   draw(ctx: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number): void {
-    const m = this.map;
-    const t = m.terrainAt(x, y);
-    const v = variant(x, y);
-    switch (t) {
-      case Terrain.WATER:
-        // Water itself is the animated layer underneath; draw only the shore.
-        this.drawShore(ctx, x, y, dx, dy);
-        return;
-      case Terrain.TREE:
-        this.blit(ctx, groundFrame(this.treeGround(x, y), v), dx, dy);
-        this.blit(ctx, treeFrame(Math.floor(hash2(x, y, 9) * TREE_VARIANTS)), dx, dy);
-        return;
-      case Terrain.BUILDING:
-        this.drawBuilding(ctx, x, y, dx, dy);
-        return;
-      default:
-        this.blit(ctx, groundFrame(t, v), dx, dy);
+    const t = this.effective(x, y);
+    const r = hash2(x, y, 3);
+    // Grass base with variety: plain, tufts, flowers, pebbles.
+    const park = t === Terrain.PARK;
+    const gv = r < (park ? 0.45 : 0.58) ? 0 : r < 0.86 ? 1 : r < (park ? 0.97 : 0.93) ? 2 : 3;
+    this.full(ctx, 'grass', gv, dx, dy);
+
+    const mat = TERRAIN_MATERIAL[t as TerrainId];
+    if (!mat) return;
+    const v = Math.floor(hash2(x, y, 4) * GROUND_VARIANTS);
+    if (t === Terrain.WATER) {
+      ctx.globalCompositeOperation = 'destination-out';
+      this.quarters(ctx, 'waterMask', t, x, y, v, dx, dy);
+      ctx.globalCompositeOperation = 'source-over';
+      this.quarters(ctx, 'waterRim', t, x, y, v, dx, dy);
+      return;
     }
-    if (t === Terrain.ROAD) this.drawEdges(ctx, x, y, dx, dy, (n) => n !== Terrain.ROAD && n !== Terrain.BRIDGE, P.curb, 1);
-    else if (t === Terrain.BRIDGE) this.drawEdges(ctx, x, y, dx, dy, (n) => n === Terrain.WATER, P.railing, 2);
-    else if (t === Terrain.FARM) this.drawEdges(ctx, x, y, dx, dy, (n) => n !== Terrain.FARM, P.soilDark, 1);
-    else if (t === Terrain.PATH) this.drawEdges(ctx, x, y, dx, dy, (n) => n === Terrain.GRASS || n === Terrain.PARK, P.pathDark, 1);
-  }
+    this.quarters(ctx, mat, t, x, y, v, dx, dy);
 
-  private drawEdges(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    dx: number,
-    dy: number,
-    isEdge: (n: number) => boolean,
-    color: string,
-    size: number,
-  ) {
     const m = this.map;
-    ctx.fillStyle = color;
-    if (isEdge(m.terrainAt(x, y - 1))) ctx.fillRect(dx, dy, TILE, size);
-    if (isEdge(m.terrainAt(x, y + 1))) ctx.fillRect(dx, dy + TILE - size, TILE, size);
-    if (isEdge(m.terrainAt(x - 1, y))) ctx.fillRect(dx, dy, size, TILE);
-    if (isEdge(m.terrainAt(x + 1, y))) ctx.fillRect(dx + TILE - size, dy, size, TILE);
-  }
-
-  private drawShore(ctx: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number) {
-    const m = this.map;
-    const land = (n: number) => n !== Terrain.WATER && n !== Terrain.BRIDGE;
-    ctx.fillStyle = 'rgba(211, 235, 246, 0.75)';
-    if (land(m.terrainAt(x, y - 1))) ctx.fillRect(dx, dy, TILE, 2);
-    if (land(m.terrainAt(x, y + 1))) ctx.fillRect(dx, dy + TILE - 1, TILE, 1);
-    if (land(m.terrainAt(x - 1, y))) ctx.fillRect(dx, dy, 1, TILE);
-    if (land(m.terrainAt(x + 1, y))) ctx.fillRect(dx + TILE - 1, dy, 1, TILE);
-    ctx.fillStyle = 'rgba(30, 60, 110, 0.25)';
-    if (land(m.terrainAt(x, y - 1))) ctx.fillRect(dx, dy + 2, TILE, 2);
-  }
-
-  private drawBuilding(ctx: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number) {
-    const m = this.map;
-    const n = m.buildingIndexAt(x, y);
-    const b = m.data.buildings[n - 1];
-    const role = getBuildingRole(b?.role ?? 'storefront');
-    const roof = role.roof as RoofKey;
-    const style = Math.floor(hash2(n, 0, 5) * 3);
-    const same = (ax: number, ay: number) => m.buildingIndexAt(ax, ay) === n;
-    const isDoor = !!b?.door && b.door.x === x && b.door.y === y;
-    const front = !same(x, y + 1);
-    if (front) {
-      this.blit(ctx, isDoor ? doorFrame(style) : wallFrame(style, hash2(x, y, 11) < 0.5 ? 0 : 1), dx, dy);
-    } else {
-      this.blit(ctx, roofFrame(roof, !same(x, y - 1)), dx, dy);
-      if (isDoor) {
-        // Doors on the north/east/west sides: a small doormat marker on the roof edge.
-        ctx.fillStyle = P.door;
-        const side = b.doorSide;
-        if (side === 'n') ctx.fillRect(dx + 5, dy, 6, 3);
-        else if (side === 'e') ctx.fillRect(dx + TILE - 3, dy + 4, 3, 8);
-        else if (side === 'w') ctx.fillRect(dx, dy + 4, 3, 8);
-      }
+    if (t === Terrain.ROAD) {
+      // Curbs where the street meets a sidewalk or plaza.
+      const curb = (n: number) => n === Terrain.SIDEWALK || n === Terrain.PAVEMENT;
+      ctx.fillStyle = P.curb;
+      if (curb(m.terrainAt(x, y - 1))) ctx.fillRect(dx, dy, T, 2);
+      if (curb(m.terrainAt(x, y + 1))) ctx.fillRect(dx, dy + T - 2, T, 2);
+      if (curb(m.terrainAt(x - 1, y))) ctx.fillRect(dx, dy, 2, T);
+      if (curb(m.terrainAt(x + 1, y))) ctx.fillRect(dx + T - 2, dy, 2, T);
+      ctx.fillStyle = P.curbDark;
+      if (curb(m.terrainAt(x, y + 1))) ctx.fillRect(dx, dy + T - 3, T, 1);
+      if (curb(m.terrainAt(x, y - 1))) ctx.fillRect(dx, dy + 2, T, 1);
+      if (curb(m.terrainAt(x - 1, y))) ctx.fillRect(dx + 2, dy, 1, T);
+      if (curb(m.terrainAt(x + 1, y))) ctx.fillRect(dx + T - 3, dy, 1, T);
+    } else if (t === Terrain.BRIDGE) {
+      // Railings along the water sides.
+      const water = (n: number) => n === Terrain.WATER;
+      const rail = (rx: number, ry: number, w: number, h: number) => {
+        ctx.fillStyle = P.railing;
+        ctx.fillRect(rx, ry, w, h);
+      };
+      if (water(m.terrainAt(x, y - 1))) rail(dx, dy, T, 3);
+      if (water(m.terrainAt(x, y + 1))) rail(dx, dy + T - 3, T, 3);
+      if (water(m.terrainAt(x - 1, y))) rail(dx, dy, 3, T);
+      if (water(m.terrainAt(x + 1, y))) rail(dx + T - 3, dy, 3, T);
     }
-    // Outline against other buildings and the ground.
-    ctx.fillStyle = 'rgba(42, 35, 33, 0.55)';
-    if (!same(x - 1, y)) ctx.fillRect(dx, dy, 1, TILE);
-    if (!same(x + 1, y)) ctx.fillRect(dx + TILE - 1, dy, 1, TILE);
-    if (!same(x, y - 1)) ctx.fillRect(dx, dy, TILE, 1);
   }
 }

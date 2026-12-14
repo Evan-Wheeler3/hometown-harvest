@@ -1,12 +1,13 @@
 /** The walkable town: map chunks, animated water, the player and the camera. */
 import Phaser from 'phaser';
-import { PLAYER_DIRS, PLAYER_FRAMES_PER_DIR, type Dir } from '../art/player.ts';
+import { PLAYER_DIRS, PLAYER_FEET_Y, PLAYER_FRAME_H, PLAYER_FRAMES_PER_DIR, type Dir } from '../art/player.ts';
 import { CONFIG, zoomFor } from '../config.ts';
 import { getBuildingRole } from '../data/buildingFunctions.ts';
 import { moveBox, type Box } from '../systems/movement.ts';
 import { ChunkRenderer } from '../world/chunkRenderer.ts';
 import { GameMap } from '../world/gameMap.ts';
 import { Locator } from '../world/locator.ts';
+import { placeProps } from '../world/props.ts';
 import type { MapData } from '../world/mapTypes.ts';
 import { Terrain } from '../world/terrain.ts';
 import { EVENTS, getIntents, SCENES } from './keys.ts';
@@ -36,7 +37,7 @@ export class WorldScene extends Phaser.Scene {
     const T = CONFIG.tile;
 
     this.water = this.add.tileSprite(0, 0, 64, 64, 'water').setOrigin(0).setDepth(-20);
-    this.chunks = new ChunkRenderer(this, this.map, 'tileset');
+    this.chunks = new ChunkRenderer(this, this.map, placeProps(this.map));
 
     for (const dir of PLAYER_DIRS) {
       const row = PLAYER_DIRS.indexOf(dir) * PLAYER_FRAMES_PER_DIR;
@@ -49,7 +50,7 @@ export class WorldScene extends Phaser.Scene {
     }
     const sx = (data.spawn.x + 0.5) * T;
     const sy = (data.spawn.y + 1) * T - 1;
-    this.player = this.add.sprite(sx, sy, 'player', 0).setOrigin(0.5, 1);
+    this.player = this.add.sprite(sx, sy, 'player', 0).setOrigin(0.5, PLAYER_FEET_Y / PLAYER_FRAME_H);
     const { w, h } = CONFIG.playerBox;
     this.box = { x: sx - w / 2, y: sy - h, w, h };
 
