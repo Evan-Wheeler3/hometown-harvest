@@ -4,3 +4,6 @@ dist/
 .DS_Store
 coverage/
 .vite/
+data/raw/*
+!data/raw/README.md
+data/preview/
