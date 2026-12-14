@@ -70,6 +70,8 @@ export interface MapData {
   labels: MapLabel[];
   streets: MapStreet[];
   spawn: TilePoint;
+  /** Index of the player's farmhouse in `buildings`, placed beside the farm plot. */
+  farmhouse?: number;
   attribution: string;
   source: { generator: string; fetchedAt?: string };
 }

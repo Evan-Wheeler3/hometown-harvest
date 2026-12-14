@@ -30,7 +30,8 @@ export type BuildingService =
   | 'collectibles'
   | 'healing'
   | 'storage'
-  | 'mail';
+  | 'mail'
+  | 'bed';
 
 /** Roof color keys; see src/art/palette.ts ROOF_COLORS. */
 export type RoofColor = 'red' | 'blue' | 'green' | 'brown' | 'slate' | 'plum' | 'teal' | 'tan';
@@ -204,6 +205,15 @@ export const BUILDING_ROLES = {
     label: 'House',
     services: ['npc_home'],
     roof: 'red',
+    showRealName: false,
+    enterable: true,
+    style: 'house',
+  },
+  farmhouse: {
+    id: 'farmhouse',
+    label: 'Your farmhouse',
+    services: ['bed', 'storage'],
+    roof: 'green',
     showRealName: false,
     enterable: true,
     style: 'house',

@@ -385,6 +385,54 @@ export function buildMap(osm: OsmData, region: RegionConfig, opts: BuildOptions 
     };
   });
 
+  // --------------------------------------------------------------- farmhouse
+  // The player's house sits just north of the farm plot with its door facing
+  // the field, leaving a yard row and the fence row between them.
+  let farmhouse: number | undefined;
+  const plot = areas.find((a) => a.kind === 'farm')?.bounds;
+  if (plot) {
+    const fw = 6;
+    const fh = 4;
+    const ok = (hx: number, hy: number) => {
+      for (let y = hy; y < hy + fh + 2; y++)
+        for (let x = hx - 1; x <= hx + fw; x++) {
+          if (!inMap(x, y)) return false;
+          const i = idx(x, y);
+          if (bLayer[i] || !FARMABLE.has(terrain[i])) return false;
+        }
+      return true;
+    };
+    const hy = plot.y - fh - 2;
+    const mid = plot.x + Math.floor((plot.w - fw) / 2);
+    let hx: number | null = null;
+    for (let d = 0; d <= plot.w && hx === null; d++)
+      for (const c of [mid - d, mid + d]) if (c >= plot.x && c + fw <= plot.x + plot.w && ok(c, hy)) {
+        hx = c;
+        break;
+      }
+    if (hx !== null) {
+      const index = buildings.length;
+      for (let y = hy; y < hy + fh; y++)
+        for (let x = hx; x < hx + fw; x++) {
+          terrain[idx(x, y)] = Terrain.BUILDING;
+          bLayer[idx(x, y)] = index + 1;
+        }
+      // Clear trees from the yard.
+      for (let y = hy + fh; y < hy + fh + 2; y++)
+        for (let x = hx - 1; x <= hx + fw; x++) if (terrain[idx(x, y)] === Terrain.TREE) terrain[idx(x, y)] = Terrain.GRASS;
+      buildings.push({
+        index,
+        osmId: 'generated/farmhouse',
+        role: 'farmhouse',
+        tags: {},
+        bounds: { x: hx, y: hy, w: fw, h: fh },
+        door: { x: hx + 2, y: hy + fh - 1 },
+        doorSide: 's',
+      });
+      farmhouse = index;
+    } else warn('No room for the farmhouse north of the farm plot');
+  }
+
   // ------------------------------------------------------------------ labels
   const labels: MapLabel[] = [];
   const streets: MapStreet[] = [];
@@ -444,6 +492,7 @@ export function buildMap(osm: OsmData, region: RegionConfig, opts: BuildOptions 
     labels,
     streets,
     spawn,
+    ...(farmhouse !== undefined ? { farmhouse } : {}),
     attribution: '© OpenStreetMap contributors',
     source: { generator: opts.generator ?? 'unknown', ...(opts.fetchedAt ? { fetchedAt: opts.fetchedAt } : {}) },
   };
