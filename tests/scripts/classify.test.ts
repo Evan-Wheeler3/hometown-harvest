@@ -12,7 +12,7 @@ describe('classify', () => {
     expect(classifyArea({ building: 'yes' })).toBeNull();
   });
   it('maps lines to terrain and widths', () => {
-    expect(classifyLine({ highway: 'primary' })).toMatchObject({ terrain: Terrain.ROAD, width: 4, sidewalks: true });
+    expect(classifyLine({ highway: 'primary' })).toMatchObject({ terrain: Terrain.ROAD, width: 3, sidewalks: true });
     expect(classifyLine({ highway: 'service' })).toMatchObject({ terrain: Terrain.ROAD, width: 1, sidewalks: false });
     expect(classifyLine({ highway: 'footway' })).toMatchObject({ terrain: Terrain.PATH, width: 1 });
     expect(classifyLine({ highway: 'footway', footway: 'sidewalk' })?.terrain).toBe(Terrain.SIDEWALK);

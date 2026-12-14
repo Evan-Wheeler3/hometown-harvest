@@ -74,9 +74,9 @@ export interface LineClass {
 const ROAD_WIDTHS: Record<string, number> = {
   motorway: 4,
   trunk: 4,
-  primary: 4,
+  primary: 3,
   secondary: 3,
-  tertiary: 3,
+  tertiary: 2,
   motorway_link: 2,
   trunk_link: 2,
   primary_link: 2,

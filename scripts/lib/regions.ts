@@ -34,7 +34,7 @@ export const REGIONS: Record<string, RegionConfig> = {
     // Franklin's Public Square, at the east end of Main Street.
     spawn: { lat: 35.92515, lon: -86.86895 },
     farmAreaName: 'Harlinsdale',
-    farmPlot: { width: 36, height: 24 },
+    farmPlot: { width: 28, height: 18 },
   },
 };
 
