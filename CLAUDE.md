@@ -71,9 +71,12 @@ src/
   config.ts             tile size, speeds, debug flags
   assets/manifest.ts    every texture/sound key -> generator or file path
   art/                  procedural pixel-art generators (canvas -> texture)
-  data/                 content: buildingFunctions, items, crops, npcs, quests...
-  world/                map types, loader, collision grid, tile ids
-  systems/              pure game logic: clock, farming, inventory, save, ...
+  data/                 content: buildingFunctions, items, crops, shops, npcs, quests...
+  game/                 Session (state + save slot), browser file/storage helpers
+  world/                map types, loader, collision grid, tile ids, chunk/farm
+                        rendering, prop placement, wake/spawn points
+  systems/              pure game logic: rng, clock, weather, farm, inventory,
+                        tools, shop, gameState (day end), save, movement
   scenes/               BootScene, WorldScene, UIScene (HUD + touch controls), ...
   ui/                   reusable UI widgets (dpad, buttons, panels, dialogs)
   input/                unified input: keyboard + touch -> intents
@@ -142,7 +145,17 @@ tests/                  Vitest specs mirroring src/ and scripts/lib/
   into one intent stream: `move(dx, dy)`, `action`, `menu`. Scenes read
   intents, not raw keys.
 - **Systems** (`src/systems/`) are plain TS with no Phaser import; scenes call
-  them and render their state. This is where tests concentrate.
+  them and render their state. This is where tests concentrate. `GameState`
+  (systems/gameState.ts) is the whole saveable game as plain JSON-able data;
+  `endDay` grows crops, turns the calendar, rolls weather and refills energy.
+  `useSelected` (systems/tools.ts) decides what the Use button does.
+- **Session** (`src/game/session.ts`) holds the GameState and its save slot.
+  TitleScene creates or loads it into the registry; WorldScene and UIScene read
+  it. Cross-scene requests (open shop, ask to sleep, modal open, quit) are game
+  events listed in `scenes/keys.ts`.
+- **Time**: one game minute per 700 ms; a day runs 6:00 am to 2:00 am, when the
+  player passes out and wakes at the farmhouse with half energy. Time stops
+  while a menu is open.
 - **Saves**: `systems/save.ts` serializes a `SaveV<n>` object to localStorage
   under `hh:save:<slot>`. Every save has `version`; `migrations[n]` upgrades
   n → n+1 on load. Export/import is the same JSON as a downloaded file.

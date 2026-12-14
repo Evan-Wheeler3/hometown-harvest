@@ -58,20 +58,21 @@ Game
 
 ## Milestone 2 — The farming loop
 
-- [ ] Clock system: minutes → hours → days, seasons (28 days), day/night tint
-- [ ] Energy; sleeping in the player's house ends the day and saves
-- [ ] Weather: sunny/rain (rain waters crops), forecast
-- [ ] Farm plot from the map's farmland area; tillable tiles
-- [ ] Tools: hoe, watering can, scythe/axe stubs; tool use animation
-- [ ] Crops data (`src/data/crops.ts`): seasons, growth stages, regrow, price
-- [ ] Till → plant → water → grow overnight → harvest; crop quality
-- [ ] Items data, inventory model, hotbar UI (tap to select on touch)
-- [ ] Inventory screen (drag on desktop, tap-to-swap on touch)
-- [ ] One general store (OSM supermarket/convenience) that sells seeds and buys crops
-- [ ] Money/HUD (gold, date, time, energy)
-- [ ] Save system: versioned schema, migrations, autosave on sleep,
+- [x] Clock system: minutes → hours → days, seasons (28 days), day/night tint
+- [x] Energy; sleeping in the player's house ends the day and saves
+- [x] Weather: sunny/rain (rain waters crops), forecast
+- [x] Farm plot from the map's farmland area; tillable tiles; a generated
+      farmhouse north of the plot (bed = sleep)
+- [x] Tools: hoe, watering can, scythe/axe stubs; tool use animation
+- [x] Crops data (`src/data/crops.ts`): seasons, growth stages, regrow, price
+- [x] Till → plant → water → grow overnight → harvest; crop quality
+- [x] Items data, inventory model, hotbar UI (tap to select on touch)
+- [x] Inventory screen (drag on desktop, tap-to-swap on touch)
+- [x] One general store (OSM supermarket/convenience) that sells seeds and buys crops
+- [x] Money/HUD (gold, date, time, energy)
+- [x] Save system: versioned schema, migrations, autosave on sleep,
       export/import JSON, multiple slots
-- [ ] Tests: clock, growth, inventory, shop pricing, save migrations
+- [x] Tests: clock, growth, inventory, shop pricing, save migrations
 
 ## Milestone 3 — A town with people
 
