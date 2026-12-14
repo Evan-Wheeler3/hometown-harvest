@@ -1,21 +1,26 @@
 /**
  * The single list of art and audio. To swap placeholder art for real assets,
  * put the file in public/assets/ and change the entry from `generated` to
- * `file`; keep the same frame layout (see src/art/tilesetLayout.ts and
- * src/art/player.ts).
+ * `file`, keeping the same layout:
+ *  - groundTextures: 16x16 tiles, one row per material (src/art/ground.ts MATERIALS), 4 variants
+ *  - groundAutotiles: 8x8 quarter tiles, see the layout note in src/art/ground.ts
+ *  - objects: an atlas; file entries need a JSON atlas (Phaser format) with the same frame names
+ *  - player: 16x32 frames, rows down/up/left/right, 4 frames each
+ * Buildings are composed per building by src/art/buildings.ts.
  */
 import { PLAYER_FRAME_H, PLAYER_FRAME_W } from '../art/player.ts';
-import { TILE } from '../art/tilesetLayout.ts';
 
 export type TextureEntry =
   | { kind: 'generated'; generator: string; frameWidth?: number; frameHeight?: number }
-  | { kind: 'file'; url: string; frameWidth?: number; frameHeight?: number };
+  | { kind: 'file'; url: string; atlasUrl?: string; frameWidth?: number; frameHeight?: number };
 
 export type AudioEntry = { kind: 'file'; url: string } | { kind: 'none' };
 
 export const TEXTURES = {
-  tileset: { kind: 'generated', generator: 'tileset', frameWidth: TILE, frameHeight: TILE },
+  groundTextures: { kind: 'generated', generator: 'groundTextures' },
+  groundAutotiles: { kind: 'generated', generator: 'groundAutotiles' },
   water: { kind: 'generated', generator: 'water' },
+  objects: { kind: 'generated', generator: 'objects' },
   player: { kind: 'generated', generator: 'player', frameWidth: PLAYER_FRAME_W, frameHeight: PLAYER_FRAME_H },
 } satisfies Record<string, TextureEntry>;
 

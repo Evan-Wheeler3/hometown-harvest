@@ -1,8 +1,7 @@
 /** Game-wide tuning. */
-import { TILE } from './art/tilesetLayout.ts';
 
 export const CONFIG = {
-  tile: TILE,
+  tile: 16,
   /** Walking speed in px/s (5 tiles per second). */
   walkSpeed: 80,
   runSpeed: 136,
