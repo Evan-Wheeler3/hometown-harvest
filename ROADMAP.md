@@ -1,0 +1,118 @@
+# Hometown Harvest — Roadmap
+
+Each milestone ends with a playable build deployed to GitHub Pages and a short
+summary: what works, what's next, what's needed from the team.
+
+## Milestone 1 — Walk around real Franklin
+
+**Goal:** open the Pages URL on a phone or desktop and walk downtown Franklin's
+real street grid down to the Harpeth River, with collision and a following
+camera.
+
+Scaffold & tooling
+- [ ] Vite + TypeScript (strict) + Phaser 3 project, `npm run dev` works
+- [ ] Vitest configured, sample test passes
+- [ ] `tsc --noEmit` typecheck script; `tsx` for scripts
+- [ ] `.gitignore`, `.editorconfig`, README with quick start
+- [ ] CLAUDE.md and ROADMAP.md (this file)
+
+CI / deploy
+- [ ] `ci.yml`: install, typecheck, test, build on push and PR
+- [ ] `deploy.yml`: build and publish to GitHub Pages from `main`
+- [ ] Vite `base: './'` so the build works under the repo sub-path
+
+Map pipeline
+- [ ] `scripts/lib/regions.ts`: Franklin bbox (downtown Main St, Harpeth River,
+      Pinkerton Park, Harlinsdale Farm), meters-per-tile, spawn hint
+- [ ] `scripts/fetch-osm.ts`: Overpass query, cache to `data/raw/`, `--force`,
+      clear error pointing to the manual `.osm` fallback
+- [ ] `scripts/lib/osm.ts`: parse Overpass JSON and `.osm` XML into one shape
+- [ ] Projection + scaling to tile coordinates
+- [ ] Simplification and minimum-size rules for buildings
+- [ ] Rasterize roads (width by class), water, parks/woods, farmland, buildings
+- [ ] Bridges keep roads walkable over the river
+- [ ] Building classification via `src/data/buildingFunctions.ts` (full mapping
+      from the brief, plus fallbacks), POI nodes merged into footprints
+- [ ] Door placement facing the nearest road
+- [ ] Street/river/park labels; forage, farm-plot and fishing areas
+- [ ] Emit `public/maps/franklin.json` (deterministic) and commit it
+- [ ] Tests: projection, rasterization, classification, door placement,
+      Overpass + `.osm` parsing on a small fixture
+
+Game
+- [ ] Asset manifest + procedural tileset (grass, path, road, sidewalk, water
+      with animation frame, forest, farmland, building walls/roofs/doors)
+- [ ] Procedural player sprite: 4 directions, walk frames
+- [ ] BootScene: generate textures, load map
+- [ ] WorldScene: tilemap from map JSON, building sprites, player, tile
+      collision, camera follow with bounds, integer zoom
+- [ ] Street and landmark name labels drawn in-world
+- [ ] Unified input: keyboard (WASD/arrows) + touch
+- [ ] UIScene: touch D-pad (auto-shown on touch devices), action button stub,
+      location readout ("Main Street"), OSM attribution
+- [ ] Responsive canvas: fits phone portrait/landscape and desktop
+- [ ] Smoke check in a headless browser: game boots, player moves, no console
+      errors
+
+## Milestone 2 — The farming loop
+
+- [ ] Clock system: minutes → hours → days, seasons (28 days), day/night tint
+- [ ] Energy; sleeping in the player's house ends the day and saves
+- [ ] Weather: sunny/rain (rain waters crops), forecast
+- [ ] Farm plot from the map's farmland area; tillable tiles
+- [ ] Tools: hoe, watering can, scythe/axe stubs; tool use animation
+- [ ] Crops data (`src/data/crops.ts`): seasons, growth stages, regrow, price
+- [ ] Till → plant → water → grow overnight → harvest; crop quality
+- [ ] Items data, inventory model, hotbar UI (tap to select on touch)
+- [ ] Inventory screen (drag on desktop, tap-to-swap on touch)
+- [ ] One general store (OSM supermarket/convenience) that sells seeds and buys crops
+- [ ] Money/HUD (gold, date, time, energy)
+- [ ] Save system: versioned schema, migrations, autosave on sleep,
+      export/import JSON, multiple slots
+- [ ] Tests: clock, growth, inventory, shop pricing, save migrations
+
+## Milestone 3 — A town with people
+
+- [ ] Enter buildings: interior scene generated per role
+- [ ] Building roles wired to OSM tags: shop inventories, buy lists, services
+- [ ] NPC data: 5+ original characters (bio, home building, likes, schedule)
+- [ ] Schedule system: NPCs walk between home, work and hangouts on the real
+      street grid (A* pathfinding on the tile grid)
+- [ ] Dialogue system: data-driven lines, conditions (season, weather, hearts,
+      quest state), portraits
+- [ ] Quest system: steps, triggers, rewards; quest log UI
+- [ ] Starter main quest (town hall/place of worship hub) + 3 side quests
+- [ ] Bulletin board with delivery requests
+- [ ] Tests: schedules, pathfinding, quest state machine, dialogue conditions
+
+## Milestone 4 — Depth
+
+- [ ] Tool upgrades at the hardware store (time + gold + materials)
+- [ ] Farm upgrades: sprinklers, fences, barn/coop stubs, house upgrade
+- [ ] Crafting: recipes data, crafting menu
+- [ ] Cooking: kitchen, recipes learned from bakery/library, dishes sold at restaurants
+- [ ] Friendship: gifts, daily talk, heart levels, heart events (cutscenes from data)
+- [ ] Festivals on the calendar, hosted at town hall/church/park
+- [ ] Fishing on the Harpeth: cast, timing minigame (touch-friendly), fish data by season/time/weather
+- [ ] Foraging spawns in parks/woods by season
+- [ ] Skills (farming, foraging, fishing, cooking) with levels and perks
+- [ ] Settings menu (volume, controls, touch layout, text speed), pause menu
+- [ ] Audio hooks with placeholder sounds
+
+## Milestone 5 — Wider world
+
+- [ ] Character creator (body, skin, hair, clothes; procedural parts)
+- [ ] House interior decorating; farm decorations and layout tools
+- [ ] Brentwood region: fetch + build map, road connection north from Franklin
+- [ ] Region transitions and a region-unlock condition
+- [ ] Brentwood specialty shops and questline
+- [ ] Mini-map from the real street layout, with labels and NPC markers
+- [ ] Secrets and collectibles (hidden spots, a collection log)
+- [ ] Polish: transitions, particles, juice, accessibility, performance pass on low-end phones
+- [ ] Template for adding more neighboring towns, each with its own specialty
+
+## Later / ideas
+
+- [ ] More regions (Leiper's Fork, Spring Hill, Nolensville …)
+- [ ] Animals, greenhouse, seasonal events tied to real local calendar
+- [ ] Replace placeholder art via the manifest
