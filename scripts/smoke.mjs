@@ -3,6 +3,7 @@
 // Needs Playwright with Chromium (not a project dependency).
 import { execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
 
 // Use a local Playwright if installed, else a global one.
 const require = createRequire(import.meta.url);
@@ -15,7 +16,8 @@ try {
 const { chromium, devices } = playwright;
 
 const url = process.argv[2] ?? 'http://localhost:5173/';
-const outDir = process.argv[3] ?? '.';
+const outDir = process.argv[3] ?? 'data/preview';
+mkdirSync(outDir, { recursive: true });
 const errors = [];
 const browser = await chromium.launch();
 

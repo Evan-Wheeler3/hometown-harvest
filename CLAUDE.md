@@ -102,14 +102,18 @@ tests/                  Vitest specs mirroring src/ and scripts/lib/
    (width by `highway` class; bridges over water stay walkable) → buildings.
 6. **Classify buildings.** Each building footprint picks up tags from itself
    and from POI nodes inside it. `src/data/buildingFunctions.ts` maps tags to a
-   role (shop, tool upgrades, library, …) with fallbacks. A door tile is placed
-   on the side facing the nearest road.
+   role (shop, tool upgrades, library, …) and a look (style, awning, sign) with
+   fallbacks; buildings on main streets default to storefronts. Footprints are
+   squared into rectangles (`scripts/lib/rectify.ts`) so they fit front-on
+   facade art. A door tile is placed facing the nearest road, strongly
+   preferring the south side (the side the camera sees).
 7. **Emit** `public/maps/<region>.json`:
    ```ts
    {
      version, region, width, height, tileSize, metersPerTile, bbox,
-     terrain: string,          // base64 Uint8Array, one terrain id per tile
-     buildings: [{ id, osmId, name?, tags, role, rect|polygon, door }],
+     layers: { terrain, building },   // run-length encoded tile layers
+     buildings: [{ index, osmId, name?, tags, role, bounds, door, doorSide }],
+     streets: [{ name, points }],     // for the location readout
      labels: [{ text, x, y, kind }],   // street / river / park names
      areas: [{ kind, name?, bounds }], // forage zones, farm plot, fishing water
      spawn: { x, y },
@@ -122,10 +126,15 @@ tests/                  Vitest specs mirroring src/ and scripts/lib/
 
 - **BootScene** builds every texture listed in `assets/manifest.ts` (procedural
   generator or loaded file), loads the region map JSON, then starts the world.
-- **WorldScene** builds a Phaser tilemap from `terrain` (tile index = terrain id
-  plus autotile variant), places building sprites, owns the player, camera
-  follow with bounds, and collision against a grid derived from terrain.
-  Movement is grid-aware but smooth (pixel movement, tile collision).
+- **WorldScene** owns the player, camera follow with bounds, and collision
+  against terrain plus prop blockers. Movement is pixel-smooth with tile
+  collision and corner sliding (`systems/movement.ts`).
+- **Rendering** (`world/chunkRenderer.ts`): the ground is drawn into 32×32-tile
+  canvas chunks around the camera by `world/tileDraw.ts` (autotiled quarter
+  tiles; water is cut out so an animated water layer shows through). Buildings,
+  trees and props are sprites in one depth-sorted layer (depth = foot y), built
+  per chunk and freed when far away. Props are placed deterministically by
+  `world/props.ts` (pure, tested).
 - **UIScene** runs on top: HUD, touch D-pad + action buttons (shown on touch
   devices or when toggled), menus. Talks to WorldScene through the game event
   bus, never by reaching into its internals.
@@ -141,12 +150,22 @@ tests/                  Vitest specs mirroring src/ and scripts/lib/
 ### Art and the asset manifest
 
 `src/assets/manifest.ts` is the single list of art and audio. Each entry is
-either `{ kind: 'generated', generator: 'tiles/grass', ... }` or
-`{ kind: 'file', url: 'assets/tiles.png', frameWidth: 16 }`. To replace
-placeholder art, add the file under `public/assets/` and change the entry;
-nothing else changes. Generators in `src/art/` draw on a canvas with a shared
-small palette (`src/art/palette.ts`) so the placeholder look stays cohesive.
+either `{ kind: 'generated', generator: 'objects' }` or
+`{ kind: 'file', url: 'assets/objects.png', atlasUrl: ... }`. To replace art,
+add the file under `public/assets/` and change the entry; nothing else
+changes. Generators in `src/art/` draw on a canvas with a shared warm palette
+(`src/art/palette.ts`), dark outlines and soft contact shadows:
+
+- `ground.ts`: ground materials, 8×8 autotile quarters, animated water
+- `objects.ts`: trees, bushes, lamps, benches, fences… packed into one atlas
+- `buildings.ts`: a facade per building from its role's style (house, shop,
+  civic, school, chapel, barn, shed), roof color, awning and sign icon
+- `player.ts`: 16×32 player, 4 directions × 4 frames
+
+`npm run dev` then open `/art.html?scale=3` to see every generated sprite.
 Base tile size is 16 px, rendered at an integer zoom with `pixelArt: true`.
+`npm run smoke` boots the game in headless Chromium (desktop + phone) and fails
+on console errors or if the player can't move.
 
 ## Conventions
 

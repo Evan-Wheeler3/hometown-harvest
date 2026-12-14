@@ -8,7 +8,10 @@ npm install
 npm run dev      # play at http://localhost:5173
 npm test
 npm run build
+npm run smoke    # headless boot check (needs the dev server running)
 ```
+
+Open `http://localhost:5173/art.html?scale=3` to see every generated sprite.
 
 Controls: WASD / arrow keys to walk, E or Space to interact. On touch screens,
 use the on-screen D-pad.

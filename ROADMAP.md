@@ -10,48 +10,50 @@ real street grid down to the Harpeth River, with collision and a following
 camera.
 
 Scaffold & tooling
-- [ ] Vite + TypeScript (strict) + Phaser 3 project, `npm run dev` works
-- [ ] Vitest configured, sample test passes
-- [ ] `tsc --noEmit` typecheck script; `tsx` for scripts
-- [ ] `.gitignore`, `.editorconfig`, README with quick start
-- [ ] CLAUDE.md and ROADMAP.md (this file)
+- [x] Vite + TypeScript (strict) + Phaser 3 project, `npm run dev` works
+- [x] Vitest configured, sample test passes
+- [x] `tsc --noEmit` typecheck script; `tsx` for scripts
+- [x] `.gitignore`, `.editorconfig`, README with quick start
+- [x] CLAUDE.md and ROADMAP.md (this file)
 
 CI / deploy
-- [ ] `ci.yml`: install, typecheck, test, build on push and PR
-- [ ] `deploy.yml`: build and publish to GitHub Pages from `main`
-- [ ] Vite `base: './'` so the build works under the repo sub-path
+- [x] `ci.yml`: install, typecheck, test, build on push and PR
+- [x] `deploy.yml`: build and publish to GitHub Pages from `main`
+- [x] Vite `base: './'` so the build works under the repo sub-path
 
 Map pipeline
-- [ ] `scripts/lib/regions.ts`: Franklin bbox (downtown Main St, Harpeth River,
+- [x] `scripts/lib/regions.ts`: Franklin bbox (downtown Main St, Harpeth River,
       Pinkerton Park, Harlinsdale Farm), meters-per-tile, spawn hint
-- [ ] `scripts/fetch-osm.ts`: Overpass query, cache to `data/raw/`, `--force`,
+- [x] `scripts/fetch-osm.ts`: Overpass query, cache to `data/raw/`, `--force`,
       clear error pointing to the manual `.osm` fallback
-- [ ] `scripts/lib/osm.ts`: parse Overpass JSON and `.osm` XML into one shape
-- [ ] Projection + scaling to tile coordinates
-- [ ] Simplification and minimum-size rules for buildings
-- [ ] Rasterize roads (width by class), water, parks/woods, farmland, buildings
-- [ ] Bridges keep roads walkable over the river
-- [ ] Building classification via `src/data/buildingFunctions.ts` (full mapping
+- [x] `scripts/lib/osm.ts`: parse Overpass JSON and `.osm` XML into one shape
+- [x] Projection + scaling to tile coordinates
+- [x] Simplification and minimum-size rules for buildings; footprints squared
+      into rectangles (`scripts/lib/rectify.ts`) for front-on building art
+- [x] Rasterize roads (width by class), water, parks/woods, farmland, buildings
+- [x] Bridges keep roads walkable over the river
+- [x] Building classification via `src/data/buildingFunctions.ts` (full mapping
       from the brief, plus fallbacks), POI nodes merged into footprints
-- [ ] Door placement facing the nearest road
-- [ ] Street/river/park labels; forage, farm-plot and fishing areas
-- [ ] Emit `public/maps/franklin.json` (deterministic) and commit it
-- [ ] Tests: projection, rasterization, classification, door placement,
+- [x] Door placement facing the nearest road
+- [x] Street/river/park labels; forage, farm-plot and fishing areas
+- [x] Emit `public/maps/franklin.json` (deterministic) and commit it
+- [x] Tests: projection, rasterization, classification, door placement,
       Overpass + `.osm` parsing on a small fixture
 
 Game
-- [ ] Asset manifest + procedural tileset (grass, path, road, sidewalk, water
-      with animation frame, forest, farmland, building walls/roofs/doors)
-- [ ] Procedural player sprite: 4 directions, walk frames
-- [ ] BootScene: generate textures, load map
-- [ ] WorldScene: tilemap from map JSON, building sprites, player, tile
+- [x] Asset manifest + procedural art: autotiled ground (grass, cobble road,
+      brick sidewalk, dirt path, flagstone, soil, plank bridge, rail), animated
+      water, depth-sorted trees/props, per-building facades by role
+- [x] Procedural player sprite: 4 directions, walk frames
+- [x] BootScene: generate textures, load map
+- [x] WorldScene: tilemap from map JSON, building sprites, player, tile
       collision, camera follow with bounds, integer zoom
-- [ ] Street and landmark name labels drawn in-world
-- [ ] Unified input: keyboard (WASD/arrows) + touch
-- [ ] UIScene: touch D-pad (auto-shown on touch devices), action button stub,
+- [x] Street and landmark name labels drawn in-world
+- [x] Unified input: keyboard (WASD/arrows) + touch
+- [x] UIScene: touch D-pad (auto-shown on touch devices), action button stub,
       location readout ("Main Street"), OSM attribution
-- [ ] Responsive canvas: fits phone portrait/landscape and desktop
-- [ ] Smoke check in a headless browser: game boots, player moves, no console
+- [x] Responsive canvas: fits phone portrait/landscape and desktop
+- [x] Smoke check in a headless browser: game boots, player moves, no console
       errors
 
 ## Milestone 2 — The farming loop
